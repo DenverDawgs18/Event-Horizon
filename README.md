@@ -44,7 +44,21 @@ The app is a static site served by nginx (see `Dockerfile`, `nginx.conf`, `fly.t
 fly deploy --remote-only
 ```
 
-HTTPS is forced, which the browser requires for webcam access.
+HTTPS is forced, which the browser requires for webcam access. Live at **https://event-horizon.fly.dev**.
+
+If Fly's remote builder isn't reachable from your network, build locally and deploy the image:
+
+```bash
+npm run build && docker build -t registry.fly.io/event-horizon:latest -f- . <<'EOF2'
+FROM nginx:1.27-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY dist /usr/share/nginx/html
+EOF2
+```
+
+```bash
+fly auth docker && docker push registry.fly.io/event-horizon:latest && fly deploy --image registry.fly.io/event-horizon:latest
+```
 
 ## Controls
 
