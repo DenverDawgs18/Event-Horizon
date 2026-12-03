@@ -8,7 +8,7 @@
 
 export type InputSource = 'mouse' | 'touch' | 'keyboard' | 'hand';
 
-export type ToggleTarget = 'lensing' | 'doppler' | 'gravRedshift' | 'disk' | 'debug' | 'hands';
+export type ToggleTarget = 'lensing' | 'doppler' | 'gravRedshift' | 'disk' | 'debug' | 'hands' | 'tutorial';
 
 export type ControlIntent =
   /**

@@ -70,6 +70,7 @@ fly auth docker && docker push registry.fly.io/event-horizon:latest && fly deplo
 | `M` / `N` | Increase / decrease mass (r_s animates, the shadow grows, lensing strengthens) |
 | `1` `2` `3` | Quality preset: Low / Medium / High |
 | `H` | Toggle hand tracking |
+| `T` | Open / close the interactive gesture guide |
 | `D` | Debug overlay (fps, resolution scale, steps, state) |
 | `?` | Show the control hint again |
 | Arrow keys (`Shift`+↑/↓ zoom) | Keyboard orbit |
@@ -78,7 +79,7 @@ URL parameters for demos and automation: `?yaw=0.3&pitch=0.1&dist=15&mass=1.5&le
 
 ## Hand gestures
 
-Click **Enable hand control** (bottom left) and allow the camera. A mirrored preview with the tracked skeleton appears bottom right, labelled with the current state; a glowing cursor on the main view follows your pinch point.
+Click **Enable hand control** (bottom left) and allow the camera. The first time, an **interactive gesture guide** opens and walks you through each gesture in turn: raise a hand, pinch, pinch-and-orbit, two-hand zoom, fist, open palm. Each step has an animated illustration and a live progress bar driven by the real recogniser, and it moves on only once you've actually done the gesture (or you skip it). Reopen it any time with the **Gesture guide** button or `T`; opening it turns on the camera if needed. A mirrored preview with the tracked skeleton appears bottom right, labelled with the current state; a glowing cursor on the main view follows your pinch point.
 
 | Gesture | Effect |
 |---|---|
@@ -92,7 +93,7 @@ Tips: keep your hand ~40–70 cm from the camera with decent light. Pinch detect
 ## Demo script (≈ 2 minutes)
 
 1. **Idle.** Let it auto-orbit at the Interstellar angle. Point out the dark shadow, the thin photon ring hugging it, and the disk's far side folded *over* the top and *under* the bottom. All of that is one flat disk, seen through bent light.
-2. **Grab and orbit.** Enable hand control, pinch the air and drag: spacetime turns with your hand. Release with a flick and let it coast. Drop to edge-on to show the textbook silhouette.
+2. **Grab and orbit.** Enable hand control (if it's a fresh browser, the gesture guide is a nice on-stage warm-up; close it with × when you're ready), pinch the air and drag: spacetime turns with your hand. Release with a flick and let it coast. Drop to edge-on to show the textbook silhouette.
 3. **Zoom in.** Pinch with both hands and spread them apart. Close up, the shadow fills the view and the starfield smears into arcs around it.
 4. **Lensing off, then on.** Press `L`. The disk relaxes into a flat ring around a small black ball: that's what you'd see if gravity didn't bend light. Press `L` again and watch the light fold back over the top.
 5. **Raise the mass.** Make a fist and hold it (or press `M`). r_s grows smoothly: the shadow swells, the disk's inner edge (the ISCO, at 3 r_s) retreats outward, and lensing strengthens.
@@ -157,6 +158,7 @@ src/
   input/     intent.ts (ControlIntent bus) · mouse.ts · keyboard.ts · camera.ts (orbit + momentum)
     hands/   handTracker.ts (webcam + MediaPipe HandLandmarker) · gestures.ts (pure recogniser) · oneEuro.ts
   ui/        overlay.ts + styles.css (title, hints, toasts, mass meter, debug, hand panel, cursors)
+             tutorial.ts (gesture guide card + SVG illustrations) · tutorialFlow.ts (pure step logic) + tests
   state.ts   animated toggles and mass
   main.ts    wiring
 ```

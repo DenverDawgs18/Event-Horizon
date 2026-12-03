@@ -68,13 +68,13 @@ canvas.view:active { cursor: grabbing; }
 .hint {
   position: absolute;
   left: 50%;
-  bottom: clamp(18px, 4vh, 36px);
+  bottom: clamp(72px, 11vh, 96px);
   transform: translate(-50%, 6px);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px 18px;
-  max-width: min(92vw, 760px);
+  max-width: min(92vw, 900px);
   font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--fg-dim);
@@ -87,7 +87,7 @@ canvas.view:active { cursor: grabbing; }
 .toast {
   position: absolute;
   left: 50%;
-  bottom: clamp(70px, 12vh, 120px);
+  bottom: clamp(120px, 19vh, 170px);
   transform: translate(-50%, 8px);
   padding: 8px 18px;
   border-radius: 999px;
@@ -272,4 +272,128 @@ canvas.view:active { cursor: grabbing; }
 @media (max-width: 640px) {
   .hand-panel { width: 150px; }
   .caption { max-width: 70vw; }
+}
+
+/* ---------------------------------------------------------- gesture guide */
+.guide-button {
+  position: absolute;
+  bottom: clamp(18px, 4vh, 36px);
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(8, 9, 14, 0.3);
+  color: rgba(235, 230, 220, 0.78);
+  font: 500 13px var(--font);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: color 0.25s, border-color 0.25s, background-color 0.25s;
+  animation: rise 2s ease both 1.4s;
+}
+.guide-button:hover { color: var(--fg); border-color: rgba(255, 255, 255, 0.3); background: var(--panel); }
+
+.tutorial {
+  --tut-accent: var(--cool);
+  position: absolute;
+  left: clamp(18px, 3.5vw, 48px);
+  top: 50%;
+  width: min(330px, calc(100vw - 36px));
+  padding: 16px 18px 14px;
+  border-radius: 18px;
+  background: rgba(8, 9, 14, 0.62);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-12px, -50%);
+  transition: opacity 0.45s ease, transform 0.45s ease, border-color 0.4s;
+}
+.tutorial.visible { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
+.tutorial.success { border-color: rgba(255, 205, 150, 0.45); }
+.tutorial button { pointer-events: auto; }
+
+.tutorial-head { display: flex; align-items: center; gap: 10px; }
+.tutorial-kicker { font-size: 10.5px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--fg-dim); }
+.tutorial-step { font: 11px var(--mono); color: var(--fg-dim); margin-left: auto; }
+.tutorial-close {
+  width: 26px; height: 26px; margin-right: -6px;
+  border: 0; border-radius: 50%;
+  background: transparent; color: var(--fg-dim);
+  font-size: 18px; line-height: 1; cursor: pointer;
+}
+.tutorial-close:hover { color: var(--fg); background: rgba(255, 255, 255, 0.08); }
+
+.tutorial-art {
+  height: 132px;
+  margin: 10px -4px 6px;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at center, rgba(120, 150, 255, 0.08), rgba(0, 0, 0, 0) 70%);
+}
+.tutorial-art svg { width: 100%; height: 100%; overflow: visible; }
+.tutorial-art .icon { fill: none; stroke: var(--cool); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(150, 205, 255, 0.6)); }
+.tutorial-art .icon.warm { stroke: #ffb08a; filter: drop-shadow(0 0 3px rgba(255, 150, 110, 0.6)); }
+.tutorial-art .scan { fill: none; stroke: var(--cool); stroke-width: 1; }
+.tutorial-art .finger { stroke: rgba(200, 220, 255, 0.28); stroke-width: 11; stroke-linecap: round; }
+.tutorial-art .tip { fill: #d9ecff; filter: drop-shadow(0 0 4px rgba(150, 205, 255, 0.9)); }
+.tutorial-art .tip.gold, .tutorial-art .glow.gold + .tip { fill: #fff3e2; }
+.tutorial-art .glow.gold { fill: rgba(255, 175, 100, 0.35); filter: blur(3px); }
+.tutorial-art .trail { fill: none; stroke: rgba(255, 210, 160, 0.35); stroke-width: 1.5; stroke-dasharray: 3 5; }
+.tutorial-art .arrowhead { fill: none; stroke: rgba(255, 210, 160, 0.55); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tutorial-art .bh-core { fill: #000; stroke: rgba(255, 220, 180, 0.7); stroke-width: 0.8; }
+.tutorial-art .bh-disk { fill: none; stroke: rgba(255, 190, 120, 0.55); stroke-width: 2.2; }
+.tutorial-art .bh-disk.front { stroke: rgba(255, 200, 140, 0.9); }
+.tutorial-art .ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 3; }
+.tutorial-art .ring { fill: none; stroke-width: 3; stroke-linecap: round; }
+.tutorial-art .ring.cool { stroke: var(--cool); filter: drop-shadow(0 0 4px rgba(150, 205, 255, 0.8)); }
+.tutorial-art .ring.warm { stroke: #ff9f7a; filter: drop-shadow(0 0 4px rgba(255, 150, 110, 0.8)); }
+.tutorial-art .done-ring { stroke: var(--accent); filter: drop-shadow(0 0 5px rgba(255, 190, 120, 0.8)); }
+.tutorial-art .check { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+.tutorial-title { margin: 4px 0 6px; font-size: 17px; font-weight: 500; letter-spacing: 0.01em; }
+.tutorial-body { margin: 0; font-size: 13px; line-height: 1.55; color: rgba(225, 220, 210, 0.75); }
+.tutorial.enter .tutorial-art, .tutorial.enter .tutorial-title, .tutorial.enter .tutorial-body { animation: tut-in 0.5s cubic-bezier(.2,.7,.2,1) both; }
+.tutorial.enter .tutorial-title { animation-delay: 0.05s; }
+.tutorial.enter .tutorial-body { animation-delay: 0.1s; }
+@keyframes tut-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.tutorial-summary { list-style: none; margin: 10px 0 0; padding: 0; font-size: 12.5px; }
+.tutorial-summary li { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--border); color: var(--fg-dim); }
+.tutorial-summary b { font-weight: 500; color: var(--fg); }
+
+.tutorial-meter { margin-top: 14px; }
+.tutorial-meter-label { font-size: 11px; letter-spacing: 0.06em; color: var(--fg-dim); margin-bottom: 6px; min-height: 14px; transition: color 0.3s; }
+.tutorial-meter-track { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.tutorial-meter-fill {
+  height: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #7fb8ff, var(--cool));
+  transition: transform 0.18s linear, background 0.3s;
+}
+.tutorial.success .tutorial-meter-fill { background: linear-gradient(90deg, #ff9a5a, #ffd9a8); box-shadow: 0 0 12px rgba(255, 180, 110, 0.8); }
+.tutorial.success .tutorial-meter-label { color: var(--accent); }
+
+.tutorial-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.tutorial-dots { display: flex; gap: 6px; }
+.tutorial-dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); transition: background 0.3s, transform 0.3s; }
+.tutorial-dots span.done { background: var(--accent); }
+.tutorial-dots span.current { background: var(--cool); transform: scale(1.35); }
+.tutorial-next {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg-dim);
+  font: 500 12px var(--font);
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.tutorial-next:hover { color: var(--fg); border-color: rgba(255, 255, 255, 0.3); }
+.tutorial[data-step='done'] .tutorial-next { color: #1a1108; background: var(--accent); border-color: transparent; padding: 7px 18px; }
+
+@media (max-height: 620px) {
+  .tutorial-art { height: 90px; }
+  .tutorial-body { font-size: 12px; }
 }

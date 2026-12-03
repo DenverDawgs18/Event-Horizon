@@ -18,6 +18,7 @@ export class Overlay {
   readonly root: HTMLElement;
   readonly preview: HTMLCanvasElement;
   readonly handButton: HTMLButtonElement;
+  readonly guideButton: HTMLButtonElement;
   private hint: HTMLElement;
   private toast: HTMLElement;
   private toastTimer = 0;
@@ -44,7 +45,7 @@ export class Overlay {
     this.hint = el('div', 'hint', this.root);
     this.hint.innerHTML =
       '<span><b>Drag</b> orbit</span><span><b>Scroll</b> zoom</span><span><b>L</b> lensing</span>' +
-      '<span><b>M / N</b> mass</span><span><b>B G K</b> effects</span><span><b>H</b> hands</span><span><b>D</b> debug</span>';
+      '<span><b>M / N</b> mass</span><span><b>B G K</b> effects</span><span><b>H</b> hands</span><span><b>T</b> gesture guide</span><span><b>D</b> debug</span>';
 
     this.toast = el('div', 'toast', this.root);
 
@@ -59,6 +60,8 @@ export class Overlay {
 
     this.handButton = el('button', 'hand-button', this.root) as HTMLButtonElement;
     this.handButton.type = 'button';
+    this.guideButton = el('button', 'guide-button', this.root, 'Gesture guide') as HTMLButtonElement;
+    this.guideButton.type = 'button';
     this.setHandPhase('off');
 
     this.handPanel = el('div', 'hand-panel', this.root);
@@ -119,6 +122,11 @@ export class Overlay {
     b.textContent =
       phase === 'running' ? 'Disable hand control' : phase === 'starting' ? message ?? 'Starting…' : phase === 'error' ? `${message ?? 'Camera error'} — retry` : 'Enable hand control';
     this.handPanel?.classList.toggle('visible', phase === 'running');
+    // Sit the guide button just right of the hand button, whatever its label.
+    requestAnimationFrame(() => {
+      const r = b.getBoundingClientRect();
+      this.guideButton.style.left = `${Math.round(r.right + 10)}px`;
+    });
     if (phase !== 'running') this.clearCursors();
   }
 

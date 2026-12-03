@@ -8,6 +8,7 @@ import { AdaptiveScaler, PRESETS } from './render/quality';
 import { BlackHoleRenderer } from './render/renderer';
 import { SceneState } from './state';
 import { Overlay } from './ui/overlay';
+import { GestureTutorial } from './ui/tutorial';
 
 const app = document.getElementById('app')!;
 const canvas = document.createElement('canvas');
@@ -56,14 +57,36 @@ for (const t of [scene.lensing, scene.doppler, scene.gravRedshift, scene.disk]) 
 attachPointerInput(canvas, bus);
 attachKeyboardInput(bus, () => overlay.showHint());
 
+// The gesture guide runs automatically the first time hand control starts.
+const TUTORIAL_KEY = 'eventHorizon.gestureGuideSeen';
+const guideSeen = () => {
+  try {
+    return localStorage.getItem(TUTORIAL_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+const tutorial = new GestureTutorial(overlay.root, bus, () => {
+  try {
+    localStorage.setItem(TUTORIAL_KEY, '1');
+  } catch {
+    /* private mode: fine, it just shows again next time */
+  }
+});
+
 const tracker = new HandTracker(bus, overlay.preview, {
   onPhase: (phase, message) => {
     overlay.setHandPhase(phase, message);
-    if (phase === 'running') overlay.showToast('Hand control on');
+    tutorial.setCameraPhase(phase, message);
+    if (phase === 'running') {
+      overlay.showToast('Hand control on');
+      if (!guideSeen() && !tutorial.active) tutorial.start();
+    }
     if (phase === 'error' && message) overlay.showToast(message);
   },
   onStatus: (status) => {
     overlay.setHandStatus(status, view.size.w, view.size.h);
+    tutorial.onStatus(status);
     handLabel = status.label;
   },
 });
@@ -75,6 +98,13 @@ const toggleHands = () => {
   } else void tracker.start();
 };
 overlay.handButton.addEventListener('click', toggleHands);
+
+/** Open the guide; it needs the camera, so start hand tracking too. */
+const toggleTutorial = () => {
+  if (!tutorial.active && tracker.phase !== 'running' && tracker.phase !== 'starting') void tracker.start();
+  tutorial.toggle();
+};
+overlay.guideButton.addEventListener('click', toggleTutorial);
 
 const onOff = (on: boolean) => (on ? 'on' : 'off');
 
@@ -100,6 +130,9 @@ bus.subscribe((intent: ControlIntent) => {
           break;
         case 'hands':
           toggleHands();
+          break;
+        case 'tutorial':
+          toggleTutorial();
           break;
       }
       break;
@@ -164,6 +197,7 @@ const frame = (now: number) => {
     stepK: preset.stepK,
   });
   overlay.updateMass(scene.rs);
+  tutorial.tick(now / 1000);
 
   if (frames % 10 === 0) {
     const [tw, th] = view.trace.traceSize;
@@ -190,4 +224,4 @@ requestAnimationFrame(frame);
 overlay.showHint();
 
 // Expose a tiny handle for debugging / automation.
-(window as unknown as { eventHorizon: unknown }).eventHorizon = { bus, camera, scene, view, scaler };
+(window as unknown as { eventHorizon: unknown }).eventHorizon = { bus, camera, scene, view, scaler, tutorial };

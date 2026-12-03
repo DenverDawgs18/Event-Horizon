@@ -7,6 +7,7 @@ const keymap: Record<string, ControlIntent> = {
   g: { kind: 'toggle', target: 'gravRedshift', source: 'keyboard' },
   k: { kind: 'toggle', target: 'disk', source: 'keyboard' },
   h: { kind: 'toggle', target: 'hands', source: 'keyboard' },
+  t: { kind: 'toggle', target: 'tutorial', source: 'keyboard' },
   m: { kind: 'mass', action: 'up', source: 'keyboard' },
   n: { kind: 'mass', action: 'down', source: 'keyboard' },
   '1': { kind: 'quality', level: 0, source: 'keyboard' },
