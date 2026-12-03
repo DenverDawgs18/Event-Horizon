@@ -1,0 +1,31 @@
+{
+  "name": "event-horizon",
+  "version": "1.0.0",
+  "description": "Real-time Schwarzschild black hole raytracer with webcam hand control",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DenverDawgs18/Event-Horizon.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DenverDawgs18/Event-Horizon/issues"
+  },
+  "homepage": "https://github.com/DenverDawgs18/Event-Horizon#readme",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}
