@@ -49,11 +49,7 @@ HTTPS is forced, which the browser requires for webcam access. Live at **https:/
 If Fly's remote builder isn't reachable from your network, build locally and deploy the image:
 
 ```bash
-npm run build && docker build -t registry.fly.io/event-horizon:latest -f- . <<'EOF2'
-FROM nginx:1.27-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY dist /usr/share/nginx/html
-EOF2
+npm run build && mkdir -p .deploy && cp -r dist nginx.conf .deploy/ && printf 'FROM nginx:1.27-alpine\nCOPY nginx.conf /etc/nginx/conf.d/default.conf\nCOPY dist /usr/share/nginx/html\n' > .deploy/Dockerfile && docker build -t registry.fly.io/event-horizon:latest .deploy
 ```
 
 ```bash
