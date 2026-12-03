@@ -52,6 +52,12 @@ export interface GestureStatus {
 export const thresholds = {
   pinchEnter: 0.3,
   pinchExit: 0.46,
+  /**
+   * Zoom only follows the hands while both pinches are *firmly* closed. As a
+   * pinch starts to open (ratio above this) the zoom freezes, so the wobble of
+   * letting go never registers as zooming.
+   */
+  pinchFirm: 0.38,
   /** Index finger must be at least this extended to start a pinch (rejects fists). */
   pinchIndexMinExt: 1.05,
   fistEnter: 1.2,
@@ -66,6 +72,13 @@ export const thresholds = {
   /** Hand motion → drag amplification. */
   dragGain: 1.5,
   zoomGain: 1.6,
+  /** Ignore spread changes smaller than this (log units): kills jitter. */
+  zoomDeadband: 0.015,
+  /**
+   * When a two-hand zoom ends, undo whatever zoom happened in this many
+   * seconds before the release began (the hand usually twitches first).
+   */
+  zoomRollback: 0.25,
 };
 
 interface HandTrack {
@@ -78,6 +91,12 @@ interface HandTrack {
   wristPrev: { x: number; y: number } | null;
   wristSpeed: number;
   pinchAmount: number;
+  pinchRatio: number;
+  /**
+   * Still pinching after a two-hand zoom ended: ignored until the pinch is
+   * released, so the leftover hand doesn't suddenly start orbiting.
+   */
+  locked: boolean;
 }
 
 const dist2 = (a: Landmark, b: Landmark, aspect: number) => Math.hypot((a.x - b.x) * aspect, a.y - b.y);
@@ -87,6 +106,10 @@ export class GestureRecognizer {
   private mode: GestureMode = 'none';
   private grabPoint: { x: number; y: number } | null = null;
   private zoomDist = 0;
+  /** Recent applied zoom steps (time, log factor) for release rollback. */
+  private zoomLog: { t: number; l: number }[] = [];
+  /** Time the current zoom started to be released (pinch loosening / hand lost). */
+  private zoomReleaseAt: number | null = null;
   private holdKind: 'palm' | 'fist' | null = null;
   private holdTime = 0;
   private holdFired = false;
@@ -106,7 +129,19 @@ export class GestureRecognizer {
     for (const h of hands) {
       let tr = this.tracks.get(h.id);
       if (!tr) {
-        tr = { id: h.id, lms: h.landmarks, lastSeen: t, pinching: false, fist: false, open: false, wristPrev: null, wristSpeed: 0, pinchAmount: 0 };
+        tr = {
+          id: h.id,
+          lms: h.landmarks,
+          lastSeen: t,
+          pinching: false,
+          fist: false,
+          open: false,
+          wristPrev: null,
+          wristSpeed: 0,
+          pinchAmount: 0,
+          pinchRatio: 1,
+          locked: false,
+        };
         this.tracks.set(h.id, tr);
       }
       tr.lms = h.landmarks;
@@ -117,24 +152,33 @@ export class GestureRecognizer {
       if (t - tr.lastSeen > thresholds.lostGrace) this.tracks.delete(id);
     }
     const tracks = [...this.tracks.values()].sort((a, b) => a.id.localeCompare(b.id));
-    const pinching = tracks.filter((tr) => tr.pinching);
+    const activePinches = () => tracks.filter((tr) => tr.pinching && !tr.locked);
 
     // --- mode transitions -------------------------------------------------
-    let next: GestureMode;
-    if (tracks.length === 0) next = 'none';
-    else if (pinching.length >= 2) next = 'zoom';
-    else if (pinching.length === 1) next = 'grab';
-    else if (tracks.some((tr) => tr.fist)) next = 'fist';
-    else if (tracks.some((tr) => tr.open)) next = 'open';
-    else next = 'idle';
+    let next = this.pickMode(tracks, activePinches());
+    if (this.mode === 'zoom' && next !== 'zoom') {
+      // Zoom is ending: roll back the release twitch, and lock any hand still
+      // pinching so it doesn't fall straight into an orbit.
+      this.finishZoom(t);
+      for (const tr of tracks) if (tr.pinching) tr.locked = true;
+      next = this.pickMode(tracks, activePinches());
+    }
+    const pinching = activePinches();
 
     if (next !== this.mode) {
-      if (this.mode === 'grab') this.bus.emit({ kind: 'grab', phase: 'end', dx: 0, dy: 0, source: 'hand' });
+      if (this.mode === 'grab') {
+        // Grab → zoom: end the orbit without a momentum fling.
+        this.bus.emit({ kind: 'grab', phase: 'end', dx: 0, dy: 0, source: 'hand', cancel: next === 'zoom' });
+      }
       if (next === 'grab') {
         this.grabPoint = this.pinchPoint(pinching[0]);
         this.bus.emit({ kind: 'grab', phase: 'start', dx: 0, dy: 0, source: 'hand' });
       }
-      if (next === 'zoom') this.zoomDist = this.pinchSpread(pinching[0], pinching[1]);
+      if (next === 'zoom') {
+        this.zoomDist = this.pinchSpread(pinching[0], pinching[1]);
+        this.zoomLog = [];
+        this.zoomReleaseAt = null;
+      }
       this.mode = next;
     }
 
@@ -150,13 +194,32 @@ export class GestureRecognizer {
       this.grabPoint = p;
     }
     if (this.mode === 'zoom' && pinching.length >= 2) {
-      const d = this.pinchSpread(pinching[0], pinching[1]);
-      if (this.zoomDist > 1e-3 && d > 1e-3) {
-        // Hands apart → zoom in (camera closer → factor < 1).
-        const factor = Math.pow(this.zoomDist / d, thresholds.zoomGain);
-        if (Math.abs(factor - 1) > 1e-4) this.bus.emit({ kind: 'zoom', factor, source: 'hand' });
+      const [a, b] = pinching;
+      const d = this.pinchSpread(a, b);
+      // "Clutch": both hands tracked this frame and both pinches firmly shut.
+      const engaged = a.lastSeen === t && b.lastSeen === t && a.pinchRatio < thresholds.pinchFirm && b.pinchRatio < thresholds.pinchFirm;
+      if (!engaged) {
+        if (this.zoomReleaseAt === null) this.zoomReleaseAt = t;
+        this.zoomDist = d; // re-anchor: no jump if the clutch re-engages
+      } else {
+        this.zoomReleaseAt = null;
+        if (this.zoomDist > 1e-3 && d > 1e-3) {
+          // Hands apart → zoom in (camera closer → factor < 1).
+          // "Slack rope" dead-band: only movement beyond the slack counts, and
+          // reversing direction must first take up the whole slack again, so
+          // back-and-forth jitter never zooms.
+          const raw = Math.log(this.zoomDist / d) * thresholds.zoomGain;
+          const db = thresholds.zoomDeadband;
+          if (Math.abs(raw) > db) {
+            const l = raw - Math.sign(raw) * db;
+            this.bus.emit({ kind: 'zoom', factor: Math.exp(l), source: 'hand' });
+            this.zoomLog.push({ t, l });
+            // Re-anchor so the rope stays taut in the direction of motion.
+            this.zoomDist = d * Math.exp((Math.sign(raw) * db) / thresholds.zoomGain);
+          }
+        } else this.zoomDist = d;
       }
-      this.zoomDist = d;
+      this.zoomLog = this.zoomLog.filter((e) => e.t > t - 1);
     }
 
     // --- hold gestures -----------------------------------------------------
@@ -190,7 +253,28 @@ export class GestureRecognizer {
     };
   }
 
+  private pickMode(tracks: HandTrack[], pinching: HandTrack[]): GestureMode {
+    if (tracks.length === 0) return 'none';
+    if (pinching.length >= 2) return 'zoom';
+    if (pinching.length === 1) return 'grab';
+    if (tracks.some((tr) => tr.fist)) return 'fist';
+    if (tracks.some((tr) => tr.open)) return 'open';
+    return 'idle';
+  }
+
+  /** Undo the zoom applied just before the release started. */
+  private finishZoom(t: number) {
+    const cutoff = (this.zoomReleaseAt ?? t) - thresholds.zoomRollback;
+    const undo = this.zoomLog.filter((e) => e.t > cutoff).reduce((s, e) => s + e.l, 0);
+    if (Math.abs(undo) > 1e-6) this.bus.emit({ kind: 'zoom', factor: Math.exp(-undo), source: 'hand' });
+    this.zoomLog = [];
+    this.zoomReleaseAt = null;
+  }
+
   private label(kind: 'palm' | 'fist' | null, progress: number): string {
+    if (this.mode !== 'grab' && this.mode !== 'zoom' && [...this.tracks.values()].some((tr) => tr.locked)) {
+      return 'Zoom done — let go';
+    }
     switch (this.mode) {
       case 'none':
         return 'No hands';
@@ -219,8 +303,12 @@ export class GestureRecognizer {
 
     tr.pinchAmount = Math.max(0, Math.min(1, (thresholds.pinchExit + 0.15 - pinchRatio) / (thresholds.pinchExit + 0.15 - thresholds.pinchEnter * 0.6)));
 
+    tr.pinchRatio = pinchRatio;
     if (tr.pinching) {
-      if (pinchRatio > thresholds.pinchExit) tr.pinching = false;
+      if (pinchRatio > thresholds.pinchExit) {
+        tr.pinching = false;
+        tr.locked = false;
+      }
     } else if (pinchRatio < thresholds.pinchEnter && ext[0] > thresholds.pinchIndexMinExt) {
       tr.pinching = true;
     }

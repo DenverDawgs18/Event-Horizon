@@ -73,7 +73,7 @@ export class OrbitCamera {
         } else {
           this.grabbing = false;
           // A release after holding still shouldn't fling.
-          if (now - this.lastMoveTime > 0.12) {
+          if (intent.cancel || now - this.lastMoveTime > 0.12) {
             this.velYaw = 0;
             this.velPitch = 0;
           }

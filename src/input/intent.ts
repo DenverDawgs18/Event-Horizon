@@ -15,7 +15,15 @@ export type ControlIntent =
    * Grab spacetime and drag. dx / dy are in units of viewport height
    * (screen-space, +x right, +y down) since the previous 'move'.
    */
-  | { kind: 'grab'; phase: 'start' | 'move' | 'end'; dx: number; dy: number; source: InputSource }
+  | {
+      kind: 'grab';
+      phase: 'start' | 'move' | 'end';
+      dx: number;
+      dy: number;
+      source: InputSource;
+      /** On 'end': stop dead instead of keeping momentum. */
+      cancel?: boolean;
+    }
   /** Multiplicative zoom: factor < 1 moves the camera closer. */
   | { kind: 'zoom'; factor: number; source: InputSource }
   /** Resume the slow idle auto-orbit. */

@@ -84,7 +84,7 @@ Click **Enable hand control** (bottom left) and allow the camera. The first time
 | Gesture | Effect |
 |---|---|
 | **Pinch** (thumb + index) **and move** | Grab spacetime: orbit the camera. Let go mid-motion and it keeps spinning with momentum. |
-| **Pinch with both hands**, move apart / together | Zoom in / out |
+| **Pinch with both hands**, move apart / together | Zoom in / out. To finish, just let go: zoom only follows while both pinches are firmly closed, the wobble of releasing is ignored (and the last instant before a release is rolled back), and the hand still pinching won't start orbiting until you pinch again. |
 | **Open palm**, held still ~1 s | Resume the idle auto-orbit (a ring fills around the cursor) |
 | **Fist**, held ~1 s | Cycle the mass up one step (wraps from max back to min); the mass meter appears |
 

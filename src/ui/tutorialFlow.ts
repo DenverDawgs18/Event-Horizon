@@ -39,7 +39,7 @@ export const STEPS: StepDef[] = [
   {
     id: 'zoom',
     title: 'Two hands to zoom',
-    body: 'Pinch with both hands, then pull them apart to fly in, or bring them together to back away.',
+    body: 'Pinch with both hands, then pull them apart to fly in, or bring them together to back away. When you’re done, just let go: the zoom stays put, even if your hands wobble as they open.',
     meter: 'Zoom',
   },
   {
