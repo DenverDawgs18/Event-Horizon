@@ -85,6 +85,12 @@ export class OrbitCamera {
       }
       case 'zoom':
         this.touch();
+        // Going from a one-hand grab into a two-hand zoom ends the grab; don't
+        // let that release fling the view while the user is zooming.
+        if (intent.source === 'hand') {
+          this.velYaw = 0;
+          this.velPitch = 0;
+        }
         this.targetDist = Math.max(this.minDist, Math.min(this.maxDist, this.targetDist * intent.factor));
         break;
       case 'autoOrbit':
